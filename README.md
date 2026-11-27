@@ -69,8 +69,25 @@ for (auto& doc : people.find(R"({"age": {"$gte": 30}})", o)) std::cout << doc.te
 people.update_one(R"({"name": "ann"})", R"({"$inc": {"age": 1}})", true);
 ```
 
+## Streams
+
+A stream's entries (`CREATE STREAM`; nucleus DOCS.md §8.43): appended in a
+transaction, numbered by its commit; a consumer group's next batch
+handled exactly once — the work's writes and the group's position
+committed together, a conflict with another consumer run again; a wait
+for the next entry that holds no transaction on the server:
+
+```cpp
+auto jobs = db.stream_of("jobs");
+jobs.append({"name", "image"}, {"resize", 42});
+jobs.process("workers", 100, 30000, [&](const nucleus::Result& entries) {  // seq first
+    for (auto& e : entries.rows) db.query("INSERT INTO done VALUES ($1)", {e[0]});
+});                                                                         // entries processed
+jobs.wait(0, 1000);                                                         // the newest seq
+```
+
 ## Licence
 
 MIT — see [LICENSE](LICENSE).  The database itself is AGPL-3.0-only; a
 program that reaches a nucleus server through this driver is not bound by
-it (the repository's [COPYRIGHT](https://github.com/davidsarosi92/nucleus/blob/4ac23d3baedd1dd3b919a2b0ef599d430848f86d/COPYRIGHT)).
+it (the repository's [COPYRIGHT](https://github.com/davidsarosi92/nucleus/blob/1825cd0bcc12f1a6d93ad81f723d8686b0d07f96/COPYRIGHT)).
