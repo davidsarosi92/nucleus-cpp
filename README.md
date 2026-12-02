@@ -116,8 +116,37 @@ for (const auto& c : s.changes(30000)) { /* c.diff: +1 came, -1 went; c.row */ }
 s.close();
 ```
 
+## A cluster
+
+Several servers named, the one wanted found among them by the role each
+says it has (protocol version 12), and found again after a failover:
+
+```cpp
+nucleus::Config cfg;
+cfg.host = "db1";
+cfg.hosts = "db2:20035,db3:20035";      // tried after host, in turn
+cfg.target = "primary";                 // or "any", "replica", "prefer-replica"
+nucleus::Connection db(cfg);
+uint64_t token = db.last_commit();      // the newest commit seen
+cfg.target = "prefer-replica";
+nucleus::Connection reader(cfg);
+reader.wait_commit(token, 5000);        // true: the replica has it
+```
+
+`role()`, `server_host()`, `server_port()`, `reconnect()`;
+`load_balance` shuffles the servers first.  Outside a transaction block, a statement a former primary refused
+(`25006`) or one not sent because the connection had closed runs again on
+the primary found anew (looked for up to the failover timeout, 30 s);
+one whose connection died while it ran fails with `08006` (its outcome
+unknown) and the next statement connects anew.  Inside a transaction
+block the transaction went with the connection: the next statement is
+refused with `08007` — a `ROLLBACK` passes — and the one after runs on
+the new primary.  What the session set (`SET`, prepared statements) does
+not come along; the commit token does (nucleus DOCS.md §9 "Clients of a
+cluster").
+
 ## Licence
 
 MIT — see [LICENSE](LICENSE).  The database itself is AGPL-3.0-only; a
 program that reaches a nucleus server through this driver is not bound by
-it (the repository's [COPYRIGHT](https://github.com/davidsarosi92/nucleus/blob/6a402378457d0d776dce0817c5d6ff37cff3cd22/COPYRIGHT)).
+it (the repository's [COPYRIGHT](https://github.com/davidsarosi92/nucleus/blob/7d433d7fded5bb5ef7ab7cd78b072667d5de5132/COPYRIGHT)).
