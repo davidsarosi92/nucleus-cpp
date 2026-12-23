@@ -39,6 +39,22 @@ c++ -std=c++17 -I../c -I. your.cpp nucleus.o
 
 Example: `examples/cpp/quickstart.cpp`.
 
+## Cancelling a statement
+
+```cpp
+auto token = db.cancel_token();                   // of the next statement
+std::thread t([token] { token.cancel(); });       // from another thread
+db.query("SELECT ...");                           // throws nucleus::Error, code() 57014
+```
+
+It names that one alone: late, it stops nothing — never the
+statement after it — and early, the statement ends as it starts.  The
+server answers over a connection of its own (protocol version 17;
+`0A000` from an
+older server), the statement ends with `57014`, and the connection goes on.
+
+> **New in 0.4.8.** `Connection::cancel_token()`.
+
 ## Encrypted columns
 
 A column's values encrypted here and decrypted here: the server stores
@@ -150,4 +166,4 @@ cluster").
 
 MIT — see [LICENSE](LICENSE).  The database itself is AGPL-3.0-only; a
 program that reaches a nucleus server through this driver is not bound by
-it (the repository's [COPYRIGHT](https://github.com/davidsarosi92/nucleus/blob/b201412fddb902cc4d8f52492b6de22056a1d4be/COPYRIGHT)).
+it (the repository's [COPYRIGHT](https://github.com/davidsarosi92/nucleus/blob/2a5e60ba113235be24896a9be6ca6a01870f294d/COPYRIGHT)).
